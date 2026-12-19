@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DataPathFigure, OrchestrationFigure, StagesFigure } from "./diagrams";
+
 export const metadata: Metadata = {
   title: "CA-OS: what I built to take the labour out of a CA firm's month",
   description:
@@ -186,6 +188,8 @@ export default function Post() {
               partner approved.
             </P>
 
+            <StagesFigure />
+
             <H3>What a firm gets on the screen</H3>
             <P>
               A roster of fifteen clients, one row each, mixed proprietorships, partnerships, LLPs
@@ -273,6 +277,8 @@ export default function Post() {
               request. This is a rule.
             </P>
 
+            <OrchestrationFigure />
+
             <H3>The roster, matched by meaning</H3>
             <P>
               {
@@ -331,6 +337,8 @@ export default function Post() {
               client gets a demand two years later with interest. The gate lists each exception
               with its reason and its amount.
             </P>
+
+            <DataPathFigure />
 
             <H3>The signature is the boundary</H3>
             <P>
