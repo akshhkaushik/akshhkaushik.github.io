@@ -14,10 +14,10 @@ export const posts: Post[] = [
     slug: "cai-tax-orchestrator",
     title: "CA-OS: what I built to take the labour out of a CA firm's month",
     summary:
-      "A tax orchestrator that prepares GSTR-3B, TDS and income-tax engagements, checks them with code, and stops in front of a partner's login. The design, the data path, two bugs that mattered, and the numbers from a fifteen-client run.",
+      "A tax orchestrator that prepares GSTR-3B, TDS and income-tax engagements, checks them with code, and stops in front of a partner's login. What it does, how it works, and where it goes next.",
     date: "2026-12-19",
     displayDate: "19 December 2026",
-    readingTime: "13 min read",
+    readingTime: "11 min read",
     tags: ["Python", "LangGraph", "FastAPI", "Tax"],
   },
 ];

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DataPathFigure, OrchestrationFigure, StagesFigure } from "./diagrams";
+
 export const metadata: Metadata = {
   title: "CA-OS: what I built to take the labour out of a CA firm's month",
   description:
-    "How CA-OS runs GST, TDS and income-tax engagements up to a partner's signature: the five stages, the checks that are code, the plan-first contract, the roster and 2B data path, two bugs, and the numbers from a fifteen-client run.",
+    "How CA-OS runs GST, TDS and income-tax engagements up to a partner's signature: the six sections, the five stages, the checks that are code, the plan-first contract, the roster and 2B data path, and what it does not do.",
   alternates: { canonical: "/blog/cai-tax-orchestrator/" },
   openGraph: {
     title: "CA-OS: what I built to take the labour out of a CA firm's month",
     description:
-      "A tax orchestrator for CA firms, up to the signature and no further. Design, data path, two bugs, and the numbers from a real run.",
+      "A tax orchestrator for CA firms, up to the signature and no further. What it does, how it works, and where it goes next.",
     url: "/blog/cai-tax-orchestrator/",
     siteName: "Aksh Kaushik",
     type: "article",
@@ -24,6 +26,24 @@ const gstRows: [string, string][] = [
   ["Invoices matched to 2B", "6 of 7"],
   ["Exception", "Trimurti Transport, VT-P/0414, ₹3,125.00 excluded"],
   ["Warnings at the gate", "6 (that exception, plus 5 low-confidence bank lines)"],
+];
+
+const sections: [string, string][] = [
+  ["Today", "is the queue: every filing that needs a person, sorted by deadline."],
+  [
+    "Clients",
+    "is the firm's list. A roster dropped in as a CSV gets both tax regimes computed for every client in one pass.",
+  ],
+  [
+    "Command",
+    "is where you talk to it. It states a plan first, then acts, and the plan is checked on the server before anything runs.",
+  ],
+  [
+    "Engagements",
+    "is a single filing, in five stages: what is due, inputs, prepared, sign, filed and kept.",
+  ],
+  ["Review", "is the sign-off. Every check, with its reason, and the exception named."],
+  ["Connectors", "is where the firm's bank and accounting software plug in."],
 ];
 
 function P({ children }: { children: React.ReactNode }) {
@@ -50,14 +70,6 @@ function H3({ children }: { children: React.ReactNode }) {
     >
       {children}
     </h3>
-  );
-}
-
-function Code({ children }: { children: string }) {
-  return (
-    <pre className="mt-5 overflow-x-auto rounded-md border border-line bg-paper-2 p-4 font-mono text-[0.78rem] leading-relaxed text-ink">
-      <code>{children}</code>
-    </pre>
   );
 }
 
@@ -97,7 +109,7 @@ export default function Post() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span className="eyebrow">Engineering</span>
               <span className="eyebrow">19 December 2026</span>
-              <span className="eyebrow">13 min read</span>
+              <span className="eyebrow">11 min read</span>
             </div>
             <h1
               className="mt-6 text-[clamp(2.2rem,5.4vw,3.4rem)] leading-[1.05] tracking-tight"
@@ -107,8 +119,8 @@ export default function Post() {
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
               A tax orchestrator that runs GST, TDS and income-tax engagements up to the point
-              where a partner signs, and no further. This is the design, the data path, the two
-              bugs that mattered, and the numbers from a fifteen-client run.
+              where a partner signs, and no further. What it does, how it works, and where it goes
+              next.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <a
@@ -125,17 +137,17 @@ export default function Post() {
 
           <div className="mt-14">
             <P>
-              CA-OS is an operating system for chartered accountancy firms in India. It takes a firm&apos;s client list, a month of a client&apos;s registers, and a
-              request in plain words, and runs a GST, TDS or income-tax engagement up to the point
-              where a partner signs. It files nothing.
+              CA-OS is an operating system for chartered accountancy firms in India. A firm loads
+              its client list and a client&apos;s month, and CA-OS runs a GST, TDS or income-tax
+              engagement up to the point where a partner signs. It files nothing.
             </P>
             <P>
               I built it because the month a CA firm runs is mostly labour, and the labour is the
-              same every month. What follows is how it works, what broke on the way, and what the
-              numbers looked like when I ran it end to end.
+              same every month. This is what the system does, how it does it, and where it goes
+              next.
             </P>
 
-            <H2 id="the-month">The month</H2>
+            <H2 id="what">What it does</H2>
             <P>
               A CA firm&apos;s month runs in nine steps. Documents arrive from the client over email
               or WhatsApp. Someone types them into the books. Every purchase in the books is
@@ -149,26 +161,71 @@ export default function Post() {
             </P>
             <P>
               Six of those nine are labour: transcription, matching, arithmetic, noticing,
-              assembling, archiving. Three need a person and a licence. The software takes the six
-              and deliberately leaves the three alone.
-            </P>
-            <P>
-              One client&apos;s month in my test set was eight sales invoices, seven purchase
-              invoices, six bank lines, and a GSTR-2B carrying six of those seven purchases.
-              Twenty-one documents, one reconciliation, one 3B. The arithmetic per client is small.
-              The problem is that it repeats for every client, every month, with a deadline
-              attached, and the exceptions are the part that actually needs someone to look. The
-              work is not hard. It is unbounded, because it scales with the client list and not
-              with the difficulty.
+              assembling, archiving. Three need a person and a licence. CA-OS takes the six and
+              deliberately leaves the three alone.
             </P>
 
-            <H2 id="design">The design</H2>
+            <H3>The console</H3>
             <P>
-              An engagement is one filing for one client. It moves through five stages the console
-              shows as a rail: what is due, inputs, prepared, sign, and filed and kept. The first
-              two are intake, the third is where the computation happens, the fourth is a human
-              decision, and the last produces the record.
+              A firm works from six sections, and each one maps to a part of that month.
             </P>
+            <ul className="mt-5 space-y-3 leading-relaxed text-muted">
+              {sections.map(([name, what]) => (
+                <li key={name}>
+                  <span className="text-ink">{name}</span>{" "}
+                  {what}
+                </li>
+              ))}
+            </ul>
+
+            <H3>One filing, five stages</H3>
+            <P>
+              An engagement is one filing for one client, and it moves through five stages the
+              console shows as a rail: what is due, inputs, prepared, sign, and filed and kept. The
+              first two are intake. The third is where the documents become a ledger, a
+              reconciliation and a return. The fourth is a human decision. The last produces the
+              record: the workings, the register and the summary, built from the same numbers the
+              partner approved.
+            </P>
+
+            <StagesFigure />
+
+            <H3>What a firm gets on the screen</H3>
+            <P>
+              A roster of fifteen clients, one row each, mixed proprietorships, partnerships, LLPs
+              and companies across eight states, imports in one pass. Every client comes out with
+              both regimes computed and one recommended, and no row errors: a bad row is reported
+              by number and never sinks the batch. Firm-wide that roster comes to ₹31,39,240 for AY
+              2026-27, with the new regime recommended for all fifteen. Eight of the fifteen land at
+              zero under the new regime, because their income falls under the ₹12 lakh rebate, which
+              is the slabs being read rather than approximated. The largest single saving on the
+              roster is Indus Software Solutions: ₹16,90,260 under the old regime against ₹14,75,760
+              under the new, ₹2,14,500 on the same income.
+            </P>
+            <P>
+              A GST filing reaches the sign stage in under a second. On a month of eight sales
+              invoices, seven purchase invoices and six bank lines, with a GSTR-2B carrying six of
+              the seven purchases:
+            </P>
+            <table className="mt-6 w-full border-collapse text-sm">
+              <tbody>
+                {gstRows.map(([k, v]) => (
+                  <tr key={k} className="border-b border-line">
+                    <th className="py-3 pr-6 text-left font-normal text-muted">{k}</th>
+                    <td className="py-3 text-right font-mono text-[0.82rem] text-ink">{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <P>
+              Six of the seven purchases match the portal. The seventh, Trimurti Transport, invoice
+              VT-P/0414, is a vendor who has not filed. ₹3,125 of credit is excluded from the claim
+              and shown at the gate as an exception, not folded into the total. The other five
+              warnings are bank lines that posted on a low-confidence rule, listed so a person can
+              look at them.
+            </P>
+
+            <H2 id="how">How it works</H2>
 
             <H3>Five stages, one state machine</H3>
             <P>
@@ -177,8 +234,8 @@ export default function Post() {
               gauntlet, then either a bounded repair loop or human review, then file, then lock the
               period. Every node writes to a hash-chained audit log, so each record carries the
               previous record&apos;s hash and a later edit breaks the chain instead of passing
-              unnoticed. The same shape serves TDS and income tax, with different nodes and the
-              same gate.
+              unnoticed. The same shape serves TDS and income tax, with different nodes and the same
+              gate.
             </P>
 
             <H3>The checks are code, not a model</H3>
@@ -191,8 +248,8 @@ export default function Post() {
             </P>
             <P>
               There is one deliberate exception, and it is the interesting one. When an invoice
-              states a tax amount that disagrees with rate times value by more than a rupee, the
-              run does not fail and the software does not silently pick a number. The invoice wins,
+              states a tax amount that disagrees with rate times value by more than a rupee, the run
+              does not fail and the software does not silently pick a number. The invoice wins,
               because the invoice is the evidence, and the disagreement travels to the gate as a
               finding with both figures attached to the invoice number. A model that is usually
               right is worth nothing in a filing. Code that either passes or stops is worth
@@ -211,38 +268,22 @@ export default function Post() {
               too, instead of matching the request to the nearest thing it can do.
             </P>
             <P>
-              A plan is not a preview. It is the permission to act. An action tool cannot run
-              until a plan for that turn has been accepted, and that rule lives in the server loop
-              rather than in the prompt. I will come back to why.
+              A plan is not a preview. It is the permission to act, and the rule is enforced in the
+              server loop rather than in the prompt. Until a plan for that turn has been accepted,
+              any action tool the model tries is rewritten into a correctable error that names the
+              tool it wanted and asks for the plan first. The model reads it, plans, and retries.
+              The guard is in both model paths, so it does not depend on which model is configured,
+              and the correction is visible in the transcript rather than hidden. A prompt is a
+              request. This is a rule.
             </P>
 
-            <H3>The signature is the boundary</H3>
-            <P>
-              Every engagement suspends before filing. The graph calls an interrupt and stops with
-              a review package: the decision, the money at stake, the four figures that matter, and
-              every warning the run produced. Nothing downstream runs until a human answers.
-            </P>
-            <P>
-              The answer has to come from a partner&apos;s own session. The decision endpoint
-              checks the role on the request and returns 403 for an article, who can send work back
-              but cannot approve it. The approver recorded on the filing is taken from the session,
-              never from the request body, so a name in a payload approves nothing. There is no
-              tool in the agent&apos;s toolbox that approves a filing, which means no prompt, no
-              chat message and no tool call can get past the gate. And the mock filing server
-              itself refuses to file without an approval id.
-            </P>
-            <Aside>
-              This is the part a practising firm asks about first. Software that can file on its
-              own is a liability for a firm whose partner&apos;s name goes on the return. Software
-              that prepares everything and stops in front of that partner is the only version of
-              this that a firm can put near a client&apos;s books.
-            </Aside>
-
-            <H2 id="data">The data path</H2>
+            <OrchestrationFigure />
 
             <H3>The roster, matched by meaning</H3>
             <P>
-              {"The first thing a firm does is load its client list, and a firm's client list is its own spreadsheet with its own column names. Requiring a fixed template would make the software useless on day one, so the importer does not look for exact headers. It normalises every header to bare lowercase alphanumerics and then matches it against alias fragments per field. \"Name of assessee\", \"client name\", \"taxpayer\" and \"party\" all resolve to the client name. \"Deduction under chapter VI-A\", \"deduction u/s 80C\" and plain \"80c\" all resolve to the same field."}
+              {
+                "The first thing a firm does is load its client list, and a firm's client list is its own spreadsheet with its own column names. Requiring a fixed template would make the software useless on day one, so the importer does not look for exact headers. It normalises every header to bare lowercase alphanumerics and then matches it against alias fragments per field. \"Name of assessee\", \"client name\", \"taxpayer\" and \"party\" all resolve to the client name. \"Deduction under chapter VI-A\", \"deduction u/s 80C\" and plain \"80c\" all resolve to the same field."
+              }
             </P>
             <P>
               Two details make it survive a real export. First, it does not trust the first line to
@@ -250,12 +291,9 @@ export default function Post() {
               names and takes the best one, so a title banner or a blank line at the top does not
               break the import. Second, it prefers a stated income figure and falls back to turnover
               minus expenses only for rows where income is blank, and it keeps an
-              &quot;Income Tax&quot; column out of the income field on purpose.
-            </P>
-            <P>
-              Then it computes, for every client, the tax under both regimes, and reports what it
-              detected. The result carries the imported count, the detected column mapping, and the
-              row errors. A bad row is reported by number and never sinks the batch.
+              &quot;Income Tax&quot; column out of the income field on purpose. The result carries
+              the imported count, the detected column mapping, and the row errors, so the firm can
+              see what the importer thought its spreadsheet meant.
             </P>
 
             <H3>Registers, and a ledger that has to balance</H3>
@@ -264,7 +302,9 @@ export default function Post() {
               lines, and the portal&apos;s 2B. Each invoice is extracted with its own arithmetic
               self-check. Where the register states CGST, SGST or IGST, those figures are used and
               compared against rate times value. Where it does not, the tax is computed from the
-              rate and the counterparty&apos;s state code.
+              rate and the counterparty&apos;s state code, which is read from the first two digits
+              of the GSTIN: the same state gets CGST and SGST in halves, a different state gets
+              IGST.
             </P>
             <P>
               Posting is real double entry. A sale debits trade receivables for the invoice total
@@ -298,137 +338,48 @@ export default function Post() {
               with its reason and its amount.
             </P>
 
-            <H2 id="bugs">Two bugs</H2>
+            <DataPathFigure />
 
-            <H3>The 3B that was missing every inter-state invoice</H3>
+            <H3>The signature is the boundary</H3>
             <P>
-              The tax split assumed every supply was intra-state: CGST and SGST each got half the
-              rate, and IGST was never produced. The 3B then added up CGST and SGST. An invoice to
-              a party in another state carried no IGST in the books, so its tax never entered
-              output tax, and the net payable came out understated by the whole of it.
+              Every engagement suspends before filing. The graph calls an interrupt and stops with
+              a review package: the decision, the money at stake, the four figures that matter, and
+              every warning the run produced. Nothing downstream runs until a human answers.
             </P>
             <P>
-              No test caught it, and no test could have. Every sample counterparty in the repo was
-              in the same state as the client, so the suite never produced an IGST line. It
-              surfaced in review, reading the 3B computation against an inter-state invoice and
-              noticing the tax had nowhere to go. The demo data was the reason it survived: a
-              fixture that is uniformly intra-state cannot exercise the branch that does not exist.
+              The answer has to come from a partner&apos;s own session. The decision endpoint checks
+              the role on the request and returns 403 for an article, who can send work back but
+              cannot approve it. The approver recorded on the filing is taken from the session,
+              never from the request body, so a name in a payload approves nothing. There is no
+              tool in the agent&apos;s toolbox that approves a filing, which means no prompt, no
+              chat message and no tool call can get past the gate. And the filing server itself
+              refuses to file without an approval id.
             </P>
-            <P>
-              The fix reads the state from the GSTIN&apos;s first two digits and splits the tax by
-              whether the counterparty&apos;s state code differs from the client&apos;s:
-            </P>
-            <Code>{`def _is_inter_state(state, party_gstin):
-    code = (party_gstin or "")[:2]
-    return bool(code) and code != (state.get("gstin") or "")[:2]`}</Code>
-            <P>and the 3B now sums all three heads:</P>
-            <Code>{`output_tax = round(sum(s["cgst"] + s["sgst"] + s.get("igst", 0.0)
-                       for s in sales), 2)`}</Code>
-            <P>
-              A regression test with an out-of-state vendor came with it, and the same review found
-              a second problem in the same area: reconciliation was matching keys without comparing
-              amounts, so a vendor who filed the same invoice number at half the value would have
-              matched. That is the two-pass comparison described above.
-            </P>
-
-            <H3>The model that skipped the plan</H3>
-            <P>
-              The plan-first contract started as an instruction in the system prompt: state the
-              plan, then act. That works with a large model and fails with a small one. Running the
-              chat against a 3B model on a laptop, it would sometimes call an action tool straight
-              away, with no plan on the record. A prompt is a request, not a rule, and the failure
-              mode is silent: the action runs and the partner never sees what the model thought it
-              was doing.
-            </P>
-            <P>
-              The fix moved the rule out of the prompt and into the loop. If no plan has been
-              accepted in this turn, any action tool is rewritten before it executes:
-            </P>
-            <Code>{`if plan is None:
-    calls = [(n, a) if n == "plan" else
-             ("__needs_plan__", {"wanted": n}) for n, a in calls]`}</Code>
-            <P>
-              The rewritten call returns a correctable error naming the tool it wanted and the
-              instruction: call the plan tool first, state the client, the deliverable and the
-              steps, then call this tool again. The model reads it, calls plan, and retries. The
-              guard is in both model paths, so it does not depend on which model is configured, and
-              the correction is visible in the transcript rather than hidden. A small model still
-              plans badly sometimes. It can no longer act without planning.
-            </P>
-
-            <H2 id="run">The run</H2>
-            <P>
-              Two data sets, both built for the test and labelled as such. A roster of fifteen
-              assessees, one row each, mixed proprietorships, partnerships, LLPs and companies
-              across eight states, turnover from ₹28.6 lakh to ₹2.46 crore, with invented but
-              well-formed PANs and GSTINs. And one GST client&apos;s November 2026 registers: the
-              eight sales invoices, seven purchases, six bank lines and 2B described earlier, with
-              two deliberately inter-state documents so IGST is exercised.
-            </P>
-            <P>The roster import, straight through the console:</P>
-            <ul className="mt-5 space-y-2 leading-relaxed text-muted">
-              <li className="flex gap-3">
-                <span className="mt-2.5 h-px w-4 shrink-0 bg-accent" />
-                <span>15 clients imported, 0 row errors, both regimes computed for each.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-2.5 h-px w-4 shrink-0 bg-accent" />
-                <span>₹31,39,240 firm-wide for AY 2026-27, with the new regime recommended for
-                all fifteen.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-2.5 h-px w-4 shrink-0 bg-accent" />
-                <span>Eight of the fifteen at zero tax under the new regime, because their income
-                falls under the ₹12 lakh rebate. That is the Finance Act 2025 slabs being read
-                correctly, and it is the most useful screen for a firm: the clients where the
-                choice actually costs money are the ones worth a conversation.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-2.5 h-px w-4 shrink-0 bg-accent" />
-                <span>The largest single saving was Indus Software Solutions: ₹16,90,260 under the
-                old regime against ₹14,75,760 under the new, a saving of ₹2,14,500 on the same
-                income.</span>
-              </li>
-            </ul>
-            <P>
-              One GST filing, Vyapar Traders, November 2026, to the Sign stage in under a second:
-            </P>
-            <table className="mt-6 w-full border-collapse text-sm">
-              <tbody>
-                {gstRows.map(([k, v]) => (
-                  <tr key={k} className="border-b border-line">
-                    <th className="py-3 pr-6 text-left font-normal text-muted">{k}</th>
-                    <td className="py-3 text-right font-mono text-[0.82rem] text-ink">{v}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <P>
-              Six of seven purchases matched the portal. The seventh, Trimurti Transport, invoice
-              VT-P/0414, is a vendor who has not filed. ₹3,125 of credit sat there, was excluded
-              from the claim, and was shown at the gate as an exception rather than folded into the
-              total. On approval, the pack builds itself from the same numbers: the workings, the
-              register and the summary, with the audit trail behind them.
-            </P>
+            <Aside>
+              This is the part a practising firm asks about first. Software that can file on its
+              own is a liability for a firm whose partner&apos;s name goes on the return. Software
+              that prepares everything and stops in front of that partner is the only version of
+              this that a firm can put near a client&apos;s books.
+            </Aside>
 
             <H2 id="limits">What it does not do</H2>
-            <P>Worth being exact about, because the gaps are the honest part of a write-up.</P>
+            <P>Worth being exact about, because the gaps are what make the rest credible.</P>
             <ul className="mt-5 space-y-3 leading-relaxed text-muted">
               <li>
-                <span className="text-ink">It files nothing.</span>{" "}Submission sits behind an
-                adapter seam. A live portal needs a GSP or ERI licence, the client&apos;s consent
-                and an OTP, and none of that is wired.
+                <span className="text-ink">It files nothing.</span>{" "}
+                Submission sits behind an adapter seam. A live portal needs a GSP or ERI licence,
+                the client&apos;s consent and an OTP, and none of that is wired.
               </li>
               <li>
-                <span className="text-ink">The acknowledgement is a mock.</span>{" "}It looks like an
-                ARN because it is built the same way, but it comes from the mock server, and the
-                Filed stage says so on screen under the acknowledgement string.
+                <span className="text-ink">The acknowledgement is a mock.</span>{" "}
+                It looks like an ARN because it is built the same way, but it comes from the mock
+                server, and the Filed stage says so on screen under the acknowledgement string.
               </li>
               <li>
-                <span className="text-ink">The 26AS tie-out is not a real check yet.</span>{" "}The
-                ERI mock returns credits and the graph sums them. A real tie-out has to match the
-                portal&apos;s file against the books by deductor, section and amount, and that is
-                not built.
+                <span className="text-ink">The 26AS tie-out is not a real check yet.</span>{" "}
+                The ERI mock returns credits and the graph sums them. A real tie-out has to match
+                the portal&apos;s file against the books by deductor, section and amount, and that
+                is not built.
               </li>
               <li>
                 <span className="text-ink">Extraction reads structured registers, not PDFs.</span>{" "}
@@ -437,7 +388,7 @@ export default function Post() {
               </li>
               <li>
                 <span className="text-ink">Bank narration classification is weak.</span> Five of
-                the six bank lines in the test data post at 30% confidence. The gate lists them,
+                the six bank lines in the sample month post at 30% confidence. The gate lists them,
                 which is the system being honest, but honest is not the same as good.
               </li>
               <li>
@@ -447,11 +398,11 @@ export default function Post() {
             <P>
               The suite is 152 tests. It covers the pipelines, the rejection paths, balanced
               entries, credit at risk, the regime optimizer, the audit chain and the auth and
-              tenancy rules, including a test per bug fixed in review. It does not cover a real
-              model driving a real portal, because there was no key and no portal.
+              tenancy rules. It does not cover a real model driving a real portal, because there is
+              no key and no portal.
             </P>
 
-            <H2 id="next">What I would do next</H2>
+            <H2 id="next">What&apos;s next</H2>
             <P>
               The order is set by what a firm would need before it trusts the thing with a real
               client, not by what is fun to build.
@@ -470,7 +421,7 @@ export default function Post() {
             </P>
             <P>
               Fourth, the bank narration. Five lines out of six at 30% confidence is the weakest
-              number in the run, and it is also the most fixable, because narration matching is a
+              number in the system, and it is also the most fixable, because narration matching is a
               problem with a lot of structure in it.
             </P>
             <P>
